@@ -81,6 +81,7 @@ public final class LigandConfig implements Serializable {
   public static boolean bRestart = false;
   public static boolean doNiching = false;
   public static boolean useRefFit = false;
+  public static boolean bReevaluate = false;
   public static boolean bPreOpt = false;
   public static boolean doDistCross = false;
   public static double[][] dXCDistance;
@@ -93,7 +94,7 @@ public final class LigandConfig implements Serializable {
 
   static void printConfig() {
     int iMethod;
-    int iNumLines = 30;
+    int iNumLines = 31;
     int iVarLength = 49;
     int iValueLength = 50;
     int iLineLength = iVarLength + iValueLength;
@@ -120,34 +121,36 @@ public final class LigandConfig implements Serializable {
     saConfig[9] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(bRestart), iValueLength);
     saConfig[10] = org.ogolem.ligand.LittleHelpers.fixedLength("Restart Pool  :", iVarLength);
     saConfig[10] += org.ogolem.ligand.LittleHelpers.fixedLength(RestartPool, iValueLength);
-    saConfig[11] = org.ogolem.ligand.LittleHelpers.fixedLength("Use Niching  :", iVarLength);
-    saConfig[11] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(doNiching), iValueLength);
-    saConfig[12] = "    Fitness Options:";
-    saConfig[13] = org.ogolem.ligand.LittleHelpers.fixedLength("Target Dipole  :", iVarLength);
-    saConfig[13] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(targetDipole[0]), iValueLength);
-    saConfig[14] = " ".repeat(iVarLength - 1) + " " + org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(targetDipole[1]), iValueLength);
-    saConfig[15] = " ".repeat(iVarLength - 1) + " " + org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(targetDipole[2]), iValueLength);
-    saConfig[16] = org.ogolem.ligand.LittleHelpers.fixedLength("Refernece Temperature  :", iVarLength);
-    saConfig[16] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(T), iValueLength);
-    saConfig[17] = org.ogolem.ligand.LittleHelpers.fixedLength("Dipole Penelty Factor  :", iVarLength);
-    saConfig[17] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(dDipolePen), iValueLength);
-    saConfig[18] = org.ogolem.ligand.LittleHelpers.fixedLength("Charge Penelty Factor  :", iVarLength);
-    saConfig[18] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(dChargePen), iValueLength);
-    saConfig[19] = org.ogolem.ligand.LittleHelpers.fixedLength("Guest Gradient Penelty Faktor  :", iVarLength);
-    saConfig[19] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(dGradPen), iValueLength);
-    saConfig[20] = org.ogolem.ligand.LittleHelpers.fixedLength("Binding Constant Penelty Factor  :", iVarLength);
-    saConfig[20] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(dChargePen), iValueLength);
-    saConfig[21] = org.ogolem.ligand.LittleHelpers.fixedLength("Use Refenece Fitness  :", iVarLength);
-    saConfig[21] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(useRefFit), iValueLength);
-    saConfig[22] = org.ogolem.ligand.LittleHelpers.fixedLength("Acceptable FitnGess Value  :", iVarLength);
-    saConfig[22] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(acceptableFitness), iValueLength);
-    saConfig[23] = "     Local Optimization Options:";
-    saConfig[24] = org.ogolem.ligand.LittleHelpers.fixedLength("Program used  :", iVarLength);
-    saConfig[25] = org.ogolem.ligand.LittleHelpers.fixedLength("with Method  :", iVarLength);
+    saConfig[11] = org.ogolem.ligand.LittleHelpers.fixedLength("Reevaluate Restart Pool  :", iVarLength);
+    saConfig[11] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(bReevaluate), iValueLength);
+    saConfig[12] = org.ogolem.ligand.LittleHelpers.fixedLength("Use Niching  :", iVarLength);
+    saConfig[12] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(doNiching), iValueLength);
+    saConfig[13] = "    Fitness Options:";
+    saConfig[14] = org.ogolem.ligand.LittleHelpers.fixedLength("Target Dipole  :", iVarLength);
+    saConfig[14] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(targetDipole[0]), iValueLength);
+    saConfig[15] = " ".repeat(iVarLength - 1) + " " + org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(targetDipole[1]), iValueLength);
+    saConfig[16] = " ".repeat(iVarLength - 1) + " " + org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(targetDipole[2]), iValueLength);
+    saConfig[17] = org.ogolem.ligand.LittleHelpers.fixedLength("Refernece Temperature  :", iVarLength);
+    saConfig[17] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(T), iValueLength);
+    saConfig[18] = org.ogolem.ligand.LittleHelpers.fixedLength("Dipole Penelty Factor  :", iVarLength);
+    saConfig[18] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(dDipolePen), iValueLength);
+    saConfig[19] = org.ogolem.ligand.LittleHelpers.fixedLength("Charge Penelty Factor  :", iVarLength);
+    saConfig[19] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(dChargePen), iValueLength);
+    saConfig[20] = org.ogolem.ligand.LittleHelpers.fixedLength("Guest Gradient Penelty Faktor  :", iVarLength);
+    saConfig[20] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(dGradPen), iValueLength);
+    saConfig[21] = org.ogolem.ligand.LittleHelpers.fixedLength("Binding Constant Penelty Factor  :", iVarLength);
+    saConfig[21] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(dChargePen), iValueLength);
+    saConfig[22] = org.ogolem.ligand.LittleHelpers.fixedLength("Use Refenece Fitness  :", iVarLength);
+    saConfig[22] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(useRefFit), iValueLength);
+    saConfig[23] = org.ogolem.ligand.LittleHelpers.fixedLength("Acceptable FitnGess Value  :", iVarLength);
+    saConfig[23] += org.ogolem.ligand.LittleHelpers.fixedLength(Double.toString(acceptableFitness), iValueLength);
+    saConfig[24] = "     Local Optimization Options:";
+    saConfig[25] = org.ogolem.ligand.LittleHelpers.fixedLength("Program used  :", iVarLength);
+    saConfig[26] = org.ogolem.ligand.LittleHelpers.fixedLength("with Method  :", iVarLength);
 
     if (300 <= WhichLocAlgo) {
       iMethod = WhichLocAlgo - 300;
-      saConfig[24] += org.ogolem.ligand.LittleHelpers.fixedLength("xtb", iValueLength);
+      saConfig[25] += org.ogolem.ligand.LittleHelpers.fixedLength("xtb", iValueLength);
       switch (iMethod) {
         case 0:
           sMethod = "gxtb";
@@ -167,7 +170,7 @@ public final class LigandConfig implements Serializable {
       }
     } else if (200 <= WhichLocAlgo) {
       iMethod = WhichLocAlgo - 200;
-      saConfig[24] += org.ogolem.ligand.LittleHelpers.fixedLength("mopac", iValueLength);
+      saConfig[25] += org.ogolem.ligand.LittleHelpers.fixedLength("mopac", iValueLength);
       switch (iMethod) {
         case 0:
           sMethod = "mndo";
@@ -193,14 +196,14 @@ public final class LigandConfig implements Serializable {
       }
         
     }
-    saConfig[25] += org.ogolem.ligand.LittleHelpers.fixedLength(sMethod, iValueLength);
-    saConfig[26] = org.ogolem.ligand.LittleHelpers.fixedLength("Maximum number of Cycles  :", iVarLength);
-    saConfig[26] += org.ogolem.ligand.LittleHelpers.fixedLength(Integer.toString(iMaxIterLocOpt), iValueLength);
-    saConfig[27] = org.ogolem.ligand.LittleHelpers.fixedLength("Preoptimize Scaffold  :", iVarLength);
-    saConfig[27] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(bPreOpt), iValueLength);
-    saConfig[28] = org.ogolem.ligand.LittleHelpers.fixedLength("Constrain Scaffold  :", iVarLength);
-    saConfig[28] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(bConstraints), iValueLength);
-    saConfig[29] = saConfig[0];
+    saConfig[26] += org.ogolem.ligand.LittleHelpers.fixedLength(sMethod, iValueLength);
+    saConfig[27] = org.ogolem.ligand.LittleHelpers.fixedLength("Maximum number of Cycles  :", iVarLength);
+    saConfig[27] += org.ogolem.ligand.LittleHelpers.fixedLength(Integer.toString(iMaxIterLocOpt), iValueLength);
+    saConfig[28] = org.ogolem.ligand.LittleHelpers.fixedLength("Preoptimize Scaffold  :", iVarLength);
+    saConfig[28] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(bPreOpt), iValueLength);
+    saConfig[29] = org.ogolem.ligand.LittleHelpers.fixedLength("Constrain Scaffold  :", iVarLength);
+    saConfig[29] += org.ogolem.ligand.LittleHelpers.fixedLength(Boolean.toString(bConstraints), iValueLength);
+    saConfig[30] = saConfig[0];
     for (int i = 0; i < iNumLines; i++) {
       System.out.println(saConfig[i]);
     }

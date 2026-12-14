@@ -82,8 +82,8 @@ public final class Fragment implements Serializable {
 
   // copy construcutre, but alligne bond to enxchanged Atom with scafold
   public Fragment(final Fragment source, final Fragment Backbone, int iSide) {
-    assert (iSide < Backbone.NumXCPositions);
-    assert (source.XCBindVector.length == 1);
+    assert (iSide < Backbone.NumXCPositions) : "ASSERTION Fragment : Invalid side on scaffold selected!";
+    assert (source.XCBindVector.length == 1) : "ASSERTION Fragment : Normal Fragment has to many exchange sides!";
     double[] XCPos = Backbone.getXCCoord(iSide);
     double[] XCVec = Backbone.XCBindVector[iSide].clone();
     this.XCPositions = source.XCPositions.clone();
@@ -414,28 +414,18 @@ public final class Fragment implements Serializable {
   }
 
   public void rotate(int iAngle, int iXC) {
-    double[][] rot = new double[3][3];
+    if (iAngle < 0.001) return;
+    //double[][] rot = new double[3][3];
     double[][] allXYZold, allXYZnew;
     double[] axis = this.getXCBindVec(iXC);
-    org.ogolem.ligand.VectorUtils.normVec(axis); 
+    VectorUtils.normVec(axis);
     double[] xcPos = this.getBoundXYZ(iXC);
-    double dCos = Math.cos((2 * Math.PI) / 360 * iAngle);
-    double dSin = Math.sin((2 * Math.PI) / 360 * iAngle);
-    double sgn = -1;
-    double dOmC = 1 - dCos; // 1-cos
-    for (int iDir = 0; iDir < 3; iDir++) {
-      rot[iDir][iDir] =  axis[iDir] * axis[iDir] * dOmC + dCos;
-      for (int jDir = iDir + 1; jDir < 3; jDir++) {
-        rot[iDir][jDir] = axis[iDir] * axis[jDir] * dOmC + sgn * axis[2 * (iDir + jDir) % 3] * dSin;
-        rot[jDir][iDir] = rot[iDir][jDir] - 2 * sgn * axis[2 * (iDir + jDir) % 3] * dSin;
-        sgn = sgn * -1;
-      }
-    }
     this.Cartes.moveCoordsFromPoint(xcPos);
+    double dCos = Math.cos((2 * Math.PI) / 360 * iAngle);
     allXYZold = this.Cartes.getAllXYZCoord();
-    allXYZnew = new double[3][this.Cartes.getNoOfAtoms()];
-    org.ogolem.math.TrivialLinearAlgebra.matMult(rot, allXYZold, allXYZnew);
-    this.Cartes.setAllXYZ(allXYZnew);
+    allXYZnew = VectorUtils.transpose(allXYZold);
+    VectorUtils.rotate(allXYZnew, dCos, axis);
+    this.Cartes.setAllXYZ(VectorUtils.transpose(allXYZnew));
     this.Cartes.moveCoordsToPoint(xcPos);
   }
 

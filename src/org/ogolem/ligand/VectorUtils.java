@@ -69,9 +69,9 @@ public class VectorUtils {
    * XYZ will not be recoverable!
    */
   public static void translate(double[][] XYZ, final double[] transVec) {
-    assert (transVec != null);
-    assert (XYZ != null);
-    assert (XYZ[0].length == transVec.length);
+    assert (transVec != null) : "ASSERTION VectorUtils.translate : translation to null!";
+    assert (XYZ != null) : "ASSERTION VectorUtils.translate : XYZ is null!";
+    assert (XYZ[0].length == transVec.length) : "ASSERTION VectorUtils.translate : Invalid Dimensions!";
     for (int ixyz = 0; ixyz < XYZ.length; ixyz++) {
       for (int idir = 0; idir < transVec.length; idir++) {
         XYZ[ixyz][idir] += transVec[idir];
@@ -80,7 +80,7 @@ public class VectorUtils {
   }
 
   public static void scaleMatrix(double[][] XYZ, final double dScale) {
-    assert(XYZ != null);
+    assert(XYZ != null) : "ASSERTION VectorUtils.scaleMatrix : Matrix is null!";
     for (int i = 0; i < XYZ.length; i++) {
       for (int j = 0; j < XYZ[0].length; j++) {
         XYZ[i][j] *= dScale;
@@ -89,7 +89,7 @@ public class VectorUtils {
   }
 
   public static double[] connectVec(final double[] StartVec, final double[] EndVec) {
-    assert (StartVec.length == EndVec.length);
+    assert (StartVec.length == EndVec.length) : "ASSERTION VectorUtils.connectVec : Vectors need same Dimensions!";
     double[] res = new double[EndVec.length];
     for (int i = 0; i < EndVec.length; i++) {
       res[i] = EndVec[i] - StartVec[i];
@@ -98,7 +98,7 @@ public class VectorUtils {
   }
 
   public static double distance(double[] Vec1, double[] Vec2) {
-    assert (Vec1.length == Vec2.length);
+    assert (Vec1.length == Vec2.length) : "ASSERTION VectorUtils.distance : Vectors need same Dimensions!";
     double res = 0.0;
     double tmp;
     for (int idir = 0; idir < Vec1.length; idir++) {
@@ -123,10 +123,10 @@ public class VectorUtils {
   }
 
   public static void normVec(double[] Vec) {
-    assert (Vec != null);
+    assert (Vec != null) : "ASSERTION VectorUtils.normVec : Vec is null!";
     final double norm = getNorm(Vec);
     double[] tmpVec = new double[Vec.length];
-    assert (norm > 0.0);
+    assert (norm > 0.0) : "ASSERTION VectorUtils.normVec : Vec is zerovector!";
     if (Math.abs(norm - 1) < 1E-6) {
       return;
     }
@@ -134,8 +134,8 @@ public class VectorUtils {
   }
 
   public static double scalProd(double[] Vec1, double[] Vec2) {
-    assert (Vec1 != null);
-    assert (Vec2 != null);
+    assert (Vec1 != null) : "ASSERTION VectorUtils.scalProd : Vec1 is null!";
+    assert (Vec2 != null) : "ASSERTION VectorUtils.scaleProd : Vec2 is null!";
     assert (Vec1.length == Vec2.length);
     double res = 0.0;
     for (int idir = 0; idir < Vec1.length; idir++) {
@@ -145,9 +145,9 @@ public class VectorUtils {
   }
 
   public static double[] addVec(double[] Vec1, double[] Vec2) {
-    assert(Vec1 != null);
-    assert(Vec2 != null);
-    assert(Vec1.length == Vec2.length);
+    assert(Vec1 != null) : "ASSERTION VectorUtils.addVec : Vec1 is null!";
+    assert(Vec2 != null) : "ASSERTION VectorUtils.addVec : Vec2 is null!";
+    assert(Vec1.length == Vec2.length) : "ASSERTION VectorUtils.addVec : Vec1 and Vec2 need same Dimensions!";
     double[] res = new double[Vec1.length];
     for (int i = 0; i < Vec1.length; i++) {
       res[i] = Vec1[i] + Vec2[i];
@@ -156,10 +156,10 @@ public class VectorUtils {
   }
 
   public static double[] crossProd(double[] Vec1, double[] Vec2) {
-    assert (Vec1 != null);
-    assert (Vec2 != null);
+    assert (Vec1 != null) : "ASSERTION VectorUtils.crossProd : Vec1 is null!";
+    assert (Vec2 != null) : "ASSERTION VectorUtils.crossProd : Vec2 is null!";
     assert (Vec1.length == Vec2.length);
-    assert (Vec1.length == 3);
+    assert (Vec1.length == 3) : "ASSERTION VectorUtils.crossProd : crossProd need 3D Vectors!";
     double[] res = new double[3];
     for (int idir = 0; idir < 3; idir++) {
       res[idir] =
@@ -169,19 +169,19 @@ public class VectorUtils {
   }
 
   public static double getAngle(double[] Vec1, double[] Vec2) {
-    assert (Vec1.length == Vec2.length);
+    assert (Vec1.length == Vec2.length) : "ASSERTION VectorUtils.getAngle : Vectors need to have same Doimensions!";
     double norm1 = getNorm(Vec1);
     double norm2 = getNorm(Vec2);
-    assert (norm1 > 0);
-    assert (norm2 > 0);
+    assert (norm1 > 0) : "ASSERTION VectorUtils.getAngle : Vec1 is zerovector!";
+    assert (norm2 > 0) : "ASSERTION VectorUtils.getAngle : Vec2 is zerovector!";
     double prod = scalProd(Vec1, Vec2);
     return prod / (norm1 * norm2);
   }
 
   public static void rotate(double[][] XYZ, final double CA, final double[] Axis) {
-    assert (Axis.length == XYZ.length);
-    assert (Axis.length == 3);
-    assert (getNorm(Axis) - 1 < 1E-6);
+    assert (Axis.length == XYZ.length) : "ASSERTION VectorUtils.rotate : Axis and Matrix do not have same dimensions!";
+    assert (Axis.length == 3) : "ASSERTION VectorUtils.rotate : Axis is not in Cartesian Space!";
+    assert (getNorm(Axis) - 1 < 1E-6) : "ASSERTION VectorUtils.rotate : Axis is not normed!";
     double SA = Math.sqrt(1 - CA * CA);
     double sgn = -1;
     double CA1 = 1 - CA;
@@ -247,7 +247,7 @@ public class VectorUtils {
   }
 
   public static double[] alinedVec(double[] Vec1, double[] Vec2) {
-    assert (Vec1.length == Vec2.length);
+    assert (Vec1.length == Vec2.length) : "ASSERTION VectorUtils.alineVec : Vec1 and Vec2 need same Dimensions!";
     double[] res = Vec2.clone();
     double normVec1 = getNorm(Vec1);
     normVec(res);

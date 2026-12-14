@@ -62,8 +62,8 @@ final class GermanyGlobOpt implements LigandDarwin {
 
   @Override
   public Ligand doTheGlobOpt(final long iID, final Ligand lMother, final Ligand lFather) {
-    assert(lMother != null);
-    assert(lFather != null);
+    assert(lMother != null) : "ASSERTION GermanyGlobOpt : Mother is null!";
+    assert(lFather != null) : "ASSERTION GermanyGlobOpt : Father is null!";
     final ArrayList<Ligand> vChilds = Cross(lMother, lFather);
 
     final Ligand lOne = Mutate(vChilds.get(0));

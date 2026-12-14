@@ -69,6 +69,7 @@ public class LigandWriter implements IndividualWriter<Ligand> {
       Output.printMiscToFile(path + sep + "ligand" + lig.getID() + ".lig", XYZString);
     } catch (Exception e) {
       System.err.println("WARNING: Couldn't write ligand " + lig.getID() + ".lig " + e.toString());
+      e.printStackTrace(System.err);
     }
   }
 
@@ -85,6 +86,7 @@ public class LigandWriter implements IndividualWriter<Ligand> {
       Output.printMiscToFile(targetFile, XYZString);
     } catch (Exception e) {
       System.err.println("WARNING: Couldn't write Ligand " + lig.getID() + ". " + e.toString());
+      e.printStackTrace(System.err);
     }
   }
 }

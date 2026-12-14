@@ -184,11 +184,20 @@ public final class LigandInput {
           bRestart = Boolean.parseBoolean(Temp);
           config.bRestart = bRestart;
         } catch (Exception e) {
-          System.err.println("Warning: Couldn't bast boolean for Restart, using default. " + e.toString());
+          System.err.println("Warning: Couldn't cast boolean for Restart, using default. " + e.toString());
         }
       } else if (CurrentLine.startsWith("RestartPool=")) {
         final String Temp = CurrentLine.substring(12).trim();
         config.RestartPool = Temp;
+      } else if (CurrentLine.startsWith("Reevaluate=")) {
+        final String Temp = CurrentLine.substring(11).trim();
+        boolean bReevaluate;
+        try {
+          bReevaluate = Boolean.parseBoolean(Temp);
+          config.bReevaluate = bReevaluate;
+        } catch (Exception e) {
+          System.err.println("Warning: Could't cast boolean for Reevaluate, using default. " + e.toString());
+        }
       } else if (CurrentLine.startsWith("AnyDiversityCheck=")) {
         final String Temp = CurrentLine.substring(18).trim();
         boolean AnyDivCheck;
@@ -617,7 +626,8 @@ public final class LigandInput {
       if (lConf.doNiching) niche = lConf.getNicheComputer().computeNiche(refLigand);
       GenericPool<Fragment, Ligand> pool = new GenericPool<>(lConf.getGenericConfig(), refLigand);
       pool.addIndividualForced(refLigand, niche, refLigand.getFitness());
-      for (int i = 1; i < poolRestart.getPoolSize(); i++) {
+      for (int i = 1; i < poolRestart.getCurrentPoolSize(); i++) {
+        if (i > lConf.PoolSize) break;
         refLigand = poolRestart.getIndividualAtPosition(i);
         if (lConf.doNiching) niche = lConf.getNicheComputer().computeNiche(refLigand);
         pool.addIndividualForced(refLigand, niche, refLigand.getFitness());

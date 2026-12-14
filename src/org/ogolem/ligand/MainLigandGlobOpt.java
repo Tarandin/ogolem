@@ -98,15 +98,15 @@ public class MainLigandGlobOpt {
       lConf = LigandInput.readConfig(configFile);
       lConf.lStartTime = start;
     } catch (CastException e1) {
-      System.err.println("ERROR: Could not configure from file!");
+      System.err.println("ERROR: Could not configure from file!" + e1.toString());
       e1.printStackTrace(System.err);
       System.exit(111);
     } catch (InitIOException e2) {
-      System.err.println("ERROR: Could not read/write somewhere.");
+      System.err.println("ERROR: Could not read/write somewhere." + e2.toString());
       e2.printStackTrace(System.err);
       System.exit(112);
     } catch (Exception e3) {
-      System.err.println("ERROR: Something went wrong in configuration.");
+      System.err.println("ERROR: Something went wrong in configuration." + e3.toString());
       e3.printStackTrace(System.err);
       System.exit(113);
     }
@@ -133,7 +133,7 @@ public class MainLigandGlobOpt {
       org.ogolem.io.OutputPrimitives.createAFolder(lConf.OutputFolder);
       System.setOut(new PrintStream(new FileOutputStream(outFile)));
     } catch (Exception e) {
-      System.err.println("ERROR:Could not use output file!");
+      System.err.println("ERROR:Could not use output file!" + e.toString());
       e.printStackTrace();
       System.exit(110);
     }
@@ -180,11 +180,24 @@ public class MainLigandGlobOpt {
 
     GenericPool<Fragment, Ligand> pool = new GenericPool<>(lConf.getGenericConfig(), refLigand);
     if (lConf.bRestart) {
-      try {
-        pool = LigandInput.getRestartPool(lConf);
-      } catch (Exception e) {
-        System.err.println("ERROR: Unable to read binary restart file! "+e.toString());
-        System.exit(110);
+      if (!lConf.bReevaluate) {
+        try {
+          pool = LigandInput.getRestartPool(lConf);
+        } catch (Exception e) {
+          System.err.println("ERROR: Unable to read binary restart file! "+e.toString());
+          e.printStackTrace(System.err);
+          System.exit(110);
+        }
+      } else {
+        try {
+          GenericPool<Fragment, Ligand> restartPool = LigandInput.getRestartPool(lConf);
+          ThreadInt.setPool(pool);
+          lConf.lJobEstimate = ThreadInt.reevaluatePool(restartPool);
+        } catch (Exception e) {
+          System.err.println("ERROR: Unable to read binary restart file! "+e.toString());
+          e.printStackTrace(System.err);
+          System.exit(110);
+        }
       }
     } else {
       ThreadInt.setPool(pool);
@@ -196,20 +209,25 @@ public class MainLigandGlobOpt {
       System.exit(110);
     }
 
+    System.out.println("  The INITIAL POOL is done. Here are some Information….");
     try {
       org.ogolem.ligand.Output.printCurrentPool(lConf.OutputFolder + "/InitPool", pool);
     } catch (Exception e) {
-      System.err.println("ERROR: Could not print inital pool info. Something must be wrong with it!");
+      System.err.println("ERROR: Could not print inital pool info. Something must be wrong with it!" + e.toString());
+      e.printStackTrace(System.err);
       System.exit(110);
     }
 
     final ThreadingGlobOpt globopt = new ThreadingGlobOpt(lConf, noThreads, pool);
     globopt.doGlobOpt();
 
+   System.out.println("  The FINAL POOL and global Optimization is done. Here are some Information….");
    try {
      org.ogolem.ligand.Output.printCurrentPool(lConf.OutputFolder + "/FinPool", pool);
    } catch (Exception e) {
      System.err.println("ERROR: Could not print final pool!\n " + e.toString());
+     e.printStackTrace(System.err);
+     System.exit(110);
    }
    System.exit(0);
   }

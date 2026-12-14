@@ -115,6 +115,25 @@ final class ThreadingInits {
     return (long) ((System.currentTimeMillis() - lStartTime) * (iNoOfThreads / this.lConf.PoolSize));
   }
 
+  long reevaluatePool(final GenericPool<Fragment, Ligand> restartPool) {
+    final long lStartTime = System.currentTimeMillis();
+    final ExecutorService threadpool = Executors.newFixedThreadPool(iNoOfThreads);
+    if (this.lConf.Debug) System.out.println("Debug:: Remaining time in ms: " + (this.lConf.lMaxTime - (System.currentTimeMillis() - this.lConf.lStartTime)));
+    for (long i = 0; i < this.lConf.PoolSize; i++) {
+      threadpool.submit(createReevaluationTask(i, this.lConf, this.pool, restartPool, Taboos.getReference()));
+    }
+    threadpool.shutdown();
+    try {
+      if (!threadpool.awaitTermination(this.lConf.lMaxTime - (System.currentTimeMillis() - this.lConf.lStartTime), TimeUnit.MILLISECONDS)) {
+        threadpool.shutdownNow();
+      }
+    } catch (InterruptedException e) {
+      System.err.println(
+          "Threadpool reached wallclock limit. This should really NEVER happen! " + e.toString());
+    }
+    return (long) ((System.currentTimeMillis() - lStartTime) * (iNoOfThreads / this.lConf.PoolSize));
+  }
+
   private static Runnable createFillTask(
       final Ligand refLigand,
       final long i,
@@ -128,6 +147,35 @@ final class ThreadingInits {
       lLigand.setFatherID(i);
       lLigand.setMotherID(i);
       lLigand.randomizeSides(lConf);
+
+      final FitnessFunction fitness = new FitnessFunction(lConf);
+      final double dFit = fitness.fitnessLigand(lLigand);
+      lLigand.setFitness(dFit);
+      Niche niche = null;
+      if (lConf.doNiching) niche = lConf.getNicheComputer().computeNiche(lLigand);
+      pool.addIndividualForced(lLigand, niche, dFit);
+      taboos.addTaboo(lLigand);
+    };
+  }
+
+  private static Runnable createReevaluationTask(
+    final long i,
+    final LigandConfig lConf,
+    GenericPool pool,
+    GenericPool<Fragment, Ligand> restartPool,
+    final Taboos taboos) {
+
+    return () -> {
+      Ligand lLigand;
+      if (i < restartPool.getCurrentPoolSize()) {
+        lLigand = restartPool.getIndividualAtPosition((int) i);
+      } else {
+        lLigand = new Ligand(restartPool.getIndividualAtPosition(0));
+        lLigand.setID(i);
+        lLigand.setFatherID(i);
+        lLigand.setMotherID(i);
+        lLigand.randomizeSides(lConf);
+      }
 
       final FitnessFunction fitness = new FitnessFunction(lConf);
       final double dFit = fitness.fitnessLigand(lLigand);
@@ -182,7 +230,11 @@ final class ThreadingInits {
       if (!converged) System.err.println("Warning! Given Guest did not converge on its own! This is very Bad!");
       lConf.Guest.setRefEnergy(newCartes.getEnergy());
       lConf.Guest.setAllCharges(newCartes.getAllCharges());
-      lConf.Guest.buildEField(lConf.GOCAT, lConf.targetDipole);
+      try {
+        lConf.Guest.buildEField(lConf.GOCAT, lConf.targetDipole);
+      } catch (Exception e) {
+        System.err.println("Error:: Could not build GOCF for guest path!\n" + e.toString());
+      }
     };
   }
 }

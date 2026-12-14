@@ -136,6 +136,7 @@ public class Ligand extends ContinuousProblem<Fragment> {
       org.ogolem.io.OutputPrimitives.writeOut(File, LigandXYZ, false);
     } catch (Exception e) {
       System.err.println("ERROR: Could not write Ligand to File!" + e.toString());
+      e.printStackTrace(System.err);
     }
   }
 
@@ -194,6 +195,7 @@ public class Ligand extends ContinuousProblem<Fragment> {
   // TODO see above
   public CartesianCoordinates getComplexCartesians() throws InitIOException, CastException {
     int nAtoms = this.noOfAtoms + this.Guest.getNoOfAtoms();
+    this.moveGuestToCenter();
     String[] sCartes = this.getPrintableComplex();
     short spins[] = new short[nAtoms];
     spins[0] = this.getComplexSpin();
@@ -306,13 +308,18 @@ public class Ligand extends ContinuousProblem<Fragment> {
   // Print optimized data
   public void printOptimizedIndividual(String prefix, int iRank) throws Exception {
     String sFile = prefix + iRank + "ligand" + this.getID() + ".xyz";
-    if (this.optimizedStructuresLigand == null) System.err.println("No String given for Ligand!");
-    if (this.optimizedStructuresComplex == null) System.err.println("No String for Complex given!");
+    if (this.optimizedStructuresLigand == null) {
+      this.optimizedStructuresLigand = this.getPrintableLigand();
+    }
+    if (this.optimizedStructuresComplex == null) {
+      this.optimizedStructuresComplex = this.getPrintableComplex();
+    }
     try {
       Output.printMiscToFile(
           sFile, this.optimizedStructuresLigand, this.optimizedStructuresComplex);
     } catch (Exception e) {
       System.err.println("WARNING: Could not write Individual to to File " + sFile + "! " + e.toString());
+      e.printStackTrace(System.err);
       throw e;
     }
   }
@@ -398,6 +405,46 @@ public class Ligand extends ContinuousProblem<Fragment> {
 
   public void setDipole(double[] dDipole) {
     this.Dipole = dDipole.clone();
+  }
+
+  // Get the minimum Distance Vector between Guest and Ligand. If this is not close zero, the Guest is not in the center
+  // of the cavity and needs to be moved in direction of the resulting vector
+  private double[] getVecToGuestPos() {
+    // We want the first index to be the Atom in this case, Therefore, we need the transposed matrix.
+    final double[][] dGuestXYZ = VectorUtils.transpose( this.Guest.getCartesianCoordinates().getAllXYZCoord());
+    double[][] dLigandXYZ;
+    double[] tmpVec;
+    try {
+      dLigandXYZ = VectorUtils.transpose( this.getLigandCartesians().getAllXYZCoord());
+    } catch (Exception e) {
+      // this should never happen and will lead to a aborted run long before getting here…
+      // just do nothing, if this occures.
+      System.err.println("WARNING: Could not build Ligand Coordinates! This is bad!" + e.toString());
+      e.printStackTrace(System.err);
+      return new double[3];
+    }
+    double tmpDist;
+    double[] resVec = new double[3];
+    int minDistIndex = 0;
+    for (int iGuestAtom = 0; iGuestAtom < dGuestXYZ.length; iGuestAtom++) {
+       tmpDist = Double.MAX_VALUE;
+       for (int iLigandAtom = 0; iLigandAtom < dLigandXYZ.length; iLigandAtom++) {
+         if (VectorUtils.distance(dGuestXYZ[iGuestAtom], dLigandXYZ[iLigandAtom]) < tmpDist) {
+           tmpDist = VectorUtils.distance(dGuestXYZ[iGuestAtom], dLigandXYZ[iLigandAtom]);
+           minDistIndex = iLigandAtom;
+         }
+       }
+       tmpVec = VectorUtils.connectVec(dGuestXYZ[iGuestAtom], dLigandXYZ[minDistIndex]);
+       VectorUtils.normVec(tmpVec);
+       VectorUtils.scaleVec(tmpVec, (tmpDist - 2.0));
+       resVec = VectorUtils.addVec(resVec, tmpVec);
+    }
+    return resVec;
+  }
+
+  public void moveGuestToCenter() {
+    double[] dMoveVec = this.getVecToGuestPos();
+    this.Guest.getCartesianCoordinates().moveCoordsToPoint(dMoveVec);
   }
 
   // Use the current atomic charges to approximate the Dipole with the COM as origin
@@ -742,7 +789,8 @@ public class Ligand extends ContinuousProblem<Fragment> {
     try {
       Output.printMiscToFile(sFile, saData);
     } catch (Exception e) {
-      System.err.println("Could not print Bond info of Ligand" + this.getID() + "!");
+      System.err.println("WARNING : Could not print Bond info of Ligand" + this.getID() + "!");
+      e.printStackTrace(System.err);
     }
   }
 
@@ -762,7 +810,7 @@ public class Ligand extends ContinuousProblem<Fragment> {
       for (int jAtom = 0; jAtom < this.Backbone.getNumOfAtoms(); jAtom++) {
         if (jAtom == this.Backbone.getBoundIdx(iSide)) continue;
         xyz2 = this.Backbone.getCartes().getXYZCoordinatesOfAtom(jAtom);
-        dist = org.ogolem.ligand.VectorUtils.distance(xyz1, xyz2);
+        dist = VectorUtils.distance(xyz1, xyz2);
         r2 = org.ogolem.core.AtomicProperties.giveRadius(this.Backbone.getCartes().getAtomType(jAtom));
         if (dist < (r1 + r2) * dBlowBonds) {
           bCollision = true;
@@ -773,7 +821,7 @@ public class Ligand extends ContinuousProblem<Fragment> {
         if (iSide == jSide) continue;
         for (int jAtom = 0; jAtom < this.alSides.get(jSide).getNumOfAtoms(); jAtom++) {
           xyz2 = this.alSides.get(jSide).getCartes().getXYZCoordinatesOfAtom(jAtom);
-          dist = org.ogolem.ligand.VectorUtils.distance(xyz1, xyz2);
+          dist = VectorUtils.distance(xyz1, xyz2);
           r2 = org.ogolem.core.AtomicProperties.giveRadius(this.alSides.get(jSide).getCartes().getAtomType(jAtom));
           if (dist < (r1 + r2) * dBlowBonds) {
             bCollision = true;
@@ -854,7 +902,7 @@ public class Ligand extends ContinuousProblem<Fragment> {
 
   @Override
   public void setGenome(final Fragment[] genome) {
-    assert (genome != null);
+    assert (genome != null) : "ASSERTION Ligand : Genome can't be null!";
     for (int i = 0; i < genome.length; i++) {
       this.exchangeSide(genome[i], i);
     }

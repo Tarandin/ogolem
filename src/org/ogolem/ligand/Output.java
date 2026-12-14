@@ -89,8 +89,27 @@ final class Output {
   }
 
   static void printHeader() {
+    printOGOLEMHeader();
+    printLigandHeader();
+  }
+
+  static void printOGOLEMHeader() {
     String[] sHeader = org.ogolem.core.Output.getHeader();
     for (String Line : sHeader) {
+      System.out.println(Line);
+    }
+  }
+
+  static void printLigandHeader() {
+    String[] saData = new String[6];
+    int iLineLength = 100;
+    saData[0] = "#".repeat(99);
+    saData[1] = saData[0];
+    saData[2] = org.ogolem.ligand.LittleHelpers.fixedLength("AND OUR PROBLEM OF THE DAY IS:", (int) ((2 / 3) * iLineLength));
+    saData[3] = org.ogolem.ligand.LittleHelpers.fixedLength("org.ogolem.ligand.Ligand", (int) ((2 / 3) * iLineLength));
+    saData[4] = saData[0];
+    saData[5] = saData[0];
+    for (String Line : saData) {
       System.out.println(Line);
     }
   }

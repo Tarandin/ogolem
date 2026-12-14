@@ -148,9 +148,10 @@ public final class FitnessFunction {
     if (!isSane) {
       dFitness += FixedValues.BADENERGY;
       try {
-        alCartes[1] = lig.getComplexCartesians(); //DEBUG REMOVE LATER!
+        alCartes[1] = lig.getComplexCartesians(); 
       } catch (Exception e) {
-        // 
+        System.err.println("WARNING: Unable to build bad complex! This Could be bad!\n" + e.toString());
+        e.printStackTrace(System.err);
       }
     } else {
       // Maximize the projection of the ligand dipole on the target dipole by rotaton the guest.
@@ -160,10 +161,12 @@ public final class FitnessFunction {
         alCartes[1] = lig.getComplexCartesians();
       } catch (InitIOException e1) {
         System.err.println("ERROR: Could not build Structure from Fragments! " + e1.toString());
+        e1.printStackTrace(System.err);
         doBinding = false;
         dFitness += FixedValues.UNBOUND;
       } catch (CastException e2) {
         System.err.println("ERROR: Could not parse glued Structure to Coordinates! " + e2.toString());
+        e2.printStackTrace(System.err);
         doBinding = false;
         dFitness += FixedValues.UNBOUND;
       }
@@ -203,6 +206,7 @@ public final class FitnessFunction {
           dFitness += FixedValues.UNBOUND;
           fullComplex = alCartes[1];
         } else {
+          fullComplex = alCartes[1];
           fullComplex = this.locopt.propagateGuest(alCartes[1], (int) lig.getID(), lig);
           if (areBondsSane(fullComplex, alCartes[1])) dFitness += FixedValues.BADCOMPLEX;
         }
@@ -264,7 +268,7 @@ public final class FitnessFunction {
     // This approximation is resonable for large distances (ca. 7 Angst)
     double dDiffEField = 0;
     if (doCharge) {
-      dDiffEField = lig.Guest.getRMSDOfField(fullComplex, 0, lig.getDipole());
+      dDiffEField = lig.Guest.getRMSDOfField(fullComplex, lig.getDipole());
       if (dDiffEField == 0) dDiffEField += 0.00000001;
       dFitness += Math.min(dDiffEField * dDiffEField * this.dChargePen, FixedValues.BADDIPOLE);
       dFitness += (chargeComplex - this.targetCharge) * (chargeComplex - this.targetCharge);

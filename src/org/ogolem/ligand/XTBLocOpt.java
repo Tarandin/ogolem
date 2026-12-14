@@ -295,7 +295,7 @@ final class XTBLocOpt implements LocalOptimization {
     }
     File fCalcFolder = new File(sCalcFolder);
     if (bDebug) {
-      assert(fCalcFolder.isDirectory());
+      assert(fCalcFolder.isDirectory()) : "ASSERTION XTBLocOpt.runXTB : Calc directory is no directory";
       System.err.println("DEBUG:: CalcFolder=" + fCalcFolder.getAbsolutePath());
     }
     Cartes.printXYZ(sCalcFolder + "/coord.xyz");

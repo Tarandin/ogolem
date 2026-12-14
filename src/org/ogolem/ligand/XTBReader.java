@@ -59,7 +59,7 @@ final class XTBReader implements QMReader {
       double[] daDipole;
       if (bDebug) {
         File fCalcFolder = new File(sCalcFolder);
-        assert(fCalcFolder.isDirectory());
+        assert(fCalcFolder.isDirectory()) : "ASSERTION XTBReader.readXYZOutput : work driectory is no diretory!";
         System.err.println("DEBUG: current calc DIR: " + fCalcFolder.getAbsolutePath());
       }
       try {

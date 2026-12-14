@@ -45,7 +45,7 @@ public class PointCharge {
   private final double dCharge;
 
   public PointCharge(double[] pos, double charge) {
-    assert(pos.length == 3);
+    assert(pos.length == 3) : "ASSERTION PointCharge : Charge needs xyz coordinates!";
     this.dPosition = pos.clone();
     this.dCharge = charge;
   }
@@ -53,7 +53,7 @@ public class PointCharge {
   public PointCharge(String sChargeLine) throws CastException {
     this.dPosition = new double[3];
     String sTemp = sChargeLine.trim();
-    assert(sTemp.startsWith("Ch") || sTemp.startsWith("VDW"));
+    assert(sTemp.startsWith("Ch") || sTemp.startsWith("VDW")) : "ASSERTION PointCharge : Invalid Charge Line.";
     String[] saTemp = sTemp.split("\\s+");
     try {
       this.dPosition[0] = Double.parseDouble(saTemp[1]);

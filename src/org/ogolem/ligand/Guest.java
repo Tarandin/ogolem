@@ -97,53 +97,13 @@ public class Guest implements Serializable {
       System.err.println("ERROR: " + e2.toString());
       System.exit(111);
     }
-    /*
-    String[] saData = new String[mynatoms + 2];
-    saData[0] = Integer.toString(mynatoms);
-    int iLinesDone = 0;
-    short[] spins = new short[mynatoms];
-    float[] charges = new float[mynatoms];
-    spins[0] = myspin;
-    charges[0] = (float) mycharge;
-    int[] natoms = {mynatoms};
-    try {
-      final String[] saDataPrim = org.ogolem.io.InputPrimitives.readFileIn(GOCATFile);
-      for (int iAtomLine = 2; iAtomLine < saDataPrim.length; iAtomLine++) {
-        if (iLinesDone == mynatoms) break;
-        if (saDataPrim[iAtomLine].trim().startsWith("Ch") || saDataPrim[iAtomLine].trim().startsWith("VdW")) continue;
-        if (saDataPrim[iAtomLine].trim().startsWith("CH") || saDataPrim[iAtomLine].trim().startsWith("VDW")) continue;
-        saData[iLinesDone + 2] = saDataPrim[iAtomLine];
-        iLinesDone++;
-      }
-      if (iLinesDone != mynatoms) { 
-        System.err.println("Error while reading GOCAT Guest structure!");
-      }
-      myCartes = org.ogolem.core.Input.parseCartesFromFileData(saData, 1, natoms, spins, charges);
-    } catch (InitIOException e1) {
-      System.err.println(
-          "ERROR: opening XYZ File of the guest did not work as expected. Aborting! \n"
-              + e1.toString());
-      System.exit(112);
-    } catch (CastException e2) {
-      System.err.println(
-          "ERROR: Could not cast the guest to CartesianCoordinates Object. Aborting! \n"
-              + e2.toString());
-      System.exit(111);
-    } catch (IOException e3) {
-      System.err.println(
-          "ERROR: Could not read GOCAT input file. Aborting!\n" + e3.toString());
-      System.exit(113);
-    }
-    Cartes = new CartesianCoordinates(myCartes);
-    Cartes.moveCoordsToCOM();
-    */
     Cartes = new CartesianCoordinates(Path[0]);
     Cartes.setChargeAtAtom((float) mycharge, 0);
     this.buildDimeter();
     charge = mycharge;
     spin = myspin;
     RefEnergy = Double.NaN;
-    this.dEField = new double[Cartes.getNoOfAtoms()][3];
+    this.dEField = new double[Path.length * Cartes.getNoOfAtoms()][3];
   }
 
   public Guest(final String XYZFile) {
@@ -298,8 +258,33 @@ public class Guest implements Serializable {
     this.Cartes.setEnergy(newCartes.getEnergy());
   }
 
-  public void printXYZ(final String File) {
-    this.Cartes.printXYZ(File);
+  public void printXYZ(final String sFile) {
+    if (this.Path == null) {
+      this.Cartes.printXYZ(sFile);
+    } else {
+      try {
+        this.printPath(sFile);
+      } catch (InitIOException e) {
+        System.err.println(e.toString());
+      }
+    }
+  }
+
+  public void printPath(final String sFile) throws InitIOException {
+    int nAtoms = this.getNoOfAtoms();
+    int nImages = this.Path.length;
+    int nLines = nAtoms + 2;
+    String[] saData = new String[nLines * nImages];
+    String[] saImage;
+    for (int iImage = 0; iImage < nImages; iImage++) {
+      saImage = this.Path[iImage].createPrintableCartesians();
+      System.arraycopy(saImage, 0, saData, nLines * iImage, nLines);
+    }
+    try {
+      Output.printMiscToFile(sFile, saData);
+    } catch (Exception e) {
+      throw new InitIOException("Unable to print guest trajectory!\n" + e.toString());
+    }
   }
 
   public int getNoOfAtoms() {
@@ -330,13 +315,22 @@ public class Guest implements Serializable {
     this.isProd = true;
   }
 
-  public void buildEField(PointCharge[] allCharges, double[] dDipole) {
+  private void buildEFieldOfImage(PointCharge[] allCharges, double[] dDipole, int iPathImage) throws Exception {
     double[] tmpField1;
     double[] tmpField2;
     double[] tmpPos;
     double pr, cosp, sinp, costh, sinth, r;
-    for (int iAtom = 0; iAtom < this.Cartes.getNoOfAtoms(); iAtom++) {
-      tmpPos = this.Cartes.getXYZCoordinatesOfAtom(iAtom);
+    CartesianCoordinates ccImage;
+    if (this.Path != null && iPathImage < this.Path.length) {
+      ccImage = Path[iPathImage];
+    } else if (iPathImage == 0) {
+      ccImage = this.Cartes;
+    } else {
+      throw new Exception("Error: Requested non Existing Image of reaction path!");
+    }
+    int iOffset = ccImage.getNoOfAtoms() * iPathImage;
+    for (int iAtom = 0; iAtom < ccImage.getNoOfAtoms(); iAtom++) {
+      tmpPos = ccImage.getXYZCoordinatesOfAtom(iAtom);
       tmpField1 = new double[3];
       for (int iCharge = 0; iCharge < allCharges.length; iCharge++) {
         tmpField2 = allCharges[iCharge].getField(tmpPos);
@@ -346,7 +340,25 @@ public class Guest implements Serializable {
         tmpField2 = buildDipoleContrib(dDipole, tmpPos);
         tmpField1 = org.ogolem.ligand.VectorUtils.addVec(tmpField1, tmpField2);
       }
-      this.setEField(tmpField1, iAtom);
+      this.setEField(tmpField1, iAtom + iOffset);
+    }
+  }
+
+  public void buildEField(PointCharge[] allCharges, double[] dDipole) throws Exception {
+    if (this.Path != null) {
+      for (int iImage = 0; iImage < this.Path.length; iImage++) {
+        try {
+          buildEFieldOfImage(allCharges, dDipole, iImage);
+        } catch (Exception e) {
+          throw e;
+        }
+      }
+    } else {
+      try {
+        buildEFieldOfImage(allCharges, dDipole, 0);
+      } catch (Exception e) {
+        throw e;
+      }
     }
   }
 
@@ -367,18 +379,40 @@ public class Guest implements Serializable {
   // We do not need to chase the dipole, we can just charge the reference frame!
   // We will see if this orientation is good after caclucating the gradients/locopts
  public void alignWithDipole(double[] foundDipole, double[] targetDipole) { 
-   double[][] allXYZ = this.Cartes.getAllXYZCoord();
-   allXYZ = org.ogolem.ligand.VectorUtils.alineXYZ(allXYZ, foundDipole, targetDipole, null, 0);
-   this.Cartes.setAllXYZ(allXYZ);
+    double[][] allXYZ = this.Cartes.getAllXYZCoord();
+    allXYZ = org.ogolem.ligand.VectorUtils.alineXYZ(allXYZ, foundDipole, targetDipole, null, 0);
+    this.Cartes.setAllXYZ(allXYZ);
+    if (this.Path != null) {
+      for (int iImage = 0; iImage < this.Path.length; iImage++) {
+        allXYZ = this.Path[iImage].getAllXYZCoord();
+        allXYZ = org.ogolem.ligand.VectorUtils.alineXYZ(allXYZ, foundDipole, targetDipole, null, 0);
+        this.Path[iImage].setAllXYZ(allXYZ);
+      }
+    }
   }
 
-  public double getRMSDOfField(CartesianCoordinates fullComplex, int iCase, double[] dDipole) {
-    assert(fullComplex != null);
+  public double getRMSDOfField(CartesianCoordinates fullComplex, double[] dDipole) {
+    assert(fullComplex != null) : "ASSERTION Guest.getRMSDOfField : fullComplex is null!";
+    double dMSD = 0;
+    if (this.Path != null) {
+      for (int iImage = 0; iImage < this.Path.length; iImage++) {
+        dMSD += this.getRMSDOfFieldCartes(fullComplex, iImage, dDipole);
+      }
+    } else {
+      dMSD = this.getRMSDOfFieldCartes(fullComplex, 0, dDipole);
+    }
+    return Math.sqrt(dMSD);
+  }
+
+  private double getRMSDOfFieldCartes(CartesianCoordinates fullComplex, int iImage , double[] dDipole) {
     int nAtomsLigand = fullComplex.getNoOfAtoms() - this.Cartes.getNoOfAtoms();
+    int iOffset = iImage * this.Cartes.getNoOfAtoms();
+    int nPos = this.Cartes.getNoOfAtoms();
+    if (this.Path != null) nPos *= this.Path.length;
     double res = 0, tmpDist, dScal;
     double[] tmpField1, tmpField2;
     double[] tmpVec = new double[3];
-    double[] guestPos;
+    double[] guestPos, dDeltaPathPos;
     String[] saAtomTypes = fullComplex.getAllAtomTypes();
     double[] dLigRad = new double[nAtomsLigand];
     for (int iLigAtom = 0; iLigAtom < nAtomsLigand; iLigAtom++) {
@@ -388,6 +422,11 @@ public class Guest implements Serializable {
     for (int iGuestAtom = 0; iGuestAtom < this.Cartes.getNoOfAtoms(); iGuestAtom++) {
       tmpField2 = new double[3];
       guestPos = fullComplex.getXYZCoordinatesOfAtom(iGuestAtom + nAtomsLigand);
+      if (this.Path != null && iImage > 0) {
+        dDeltaPathPos = org.ogolem.ligand.VectorUtils.connectVec(this.Path[0].getXYZCoordinatesOfAtom(iGuestAtom),
+                                             this.Path[iImage].getXYZCoordinatesOfAtom(iGuestAtom));
+        guestPos = VectorUtils.addVec(guestPos, dDeltaPathPos);
+      }
       for (int iLigAtom = 0; iLigAtom < nAtomsLigand; iLigAtom++) {
         if (allCharges[iLigAtom] < 1.0E-3) continue;
         tmpVec = this.fieldFromPointCharges(allCharges[iLigAtom], fullComplex.getXYZCoordinatesOfAtom(iLigAtom), guestPos);
@@ -397,11 +436,11 @@ public class Guest implements Serializable {
         tmpVec = this.buildDipoleContrib(dDipole, guestPos);
         tmpField2 = org.ogolem.ligand.VectorUtils.addVec(tmpVec, tmpField2);
       }
-      tmpDist = org.ogolem.ligand.VectorUtils.distance(tmpField2, this.getEField(iGuestAtom));
+      tmpDist = org.ogolem.ligand.VectorUtils.distance(tmpField2, this.getEField(iGuestAtom + iOffset));
       tmpDist = tmpDist / org.ogolem.ligand.VectorUtils.getNorm(this.getEField(iGuestAtom)); //Use a normalized difference to wanted length…
-      res += tmpDist * tmpDist;
+      res += tmpDist * tmpDist / nPos;
     }
-    return Math.sqrt(res);
+    return res;
   }
 
   // Approximate the partial charge as point charge
