@@ -45,7 +45,7 @@ import org.ogolem.generic.genericpool.NicheComputer;
 
 public class ChargeNicheComp implements NicheComputer<Fragment, Ligand> {
   private static final long serialVersionUID = (long) 20300009;
-  private static final boolean bDebug = true;
+  private static final boolean bDebug = false;
 
   public ChargeNicheComp () {
   };

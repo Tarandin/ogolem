@@ -411,22 +411,23 @@ public class Ligand extends ContinuousProblem<Fragment> {
   // of the cavity and needs to be moved in direction of the resulting vector
   private double[] getVecToGuestPos() {
     // We want the first index to be the Atom in this case, Therefore, we need the transposed matrix.
-    final double[][] dGuestXYZ = VectorUtils.transpose( this.Guest.getCartesianCoordinates().getAllXYZCoord());
-    double[][] dLigandXYZ;
+    //final double[][] dGuestXYZ = VectorUtils.transpose( this.Guest.getCartesianCoordinates().getAllXYZCoord());
+    //double[][] dLigandXYZ;
     double[] tmpVec;
-    try {
-      dLigandXYZ = VectorUtils.transpose( this.getLigandCartesians().getAllXYZCoord());
-    } catch (Exception e) {
+    //try {
+    //  dLigandXYZ = VectorUtils.transpose( this.getLigandCartesians().getAllXYZCoord());
+    //} catch (Exception e) {
       // this should never happen and will lead to a aborted run long before getting here…
       // just do nothing, if this occures.
-      System.err.println("WARNING: Could not build Ligand Coordinates! This is bad!" + e.toString());
-      e.printStackTrace(System.err);
-      return new double[3];
-    }
-    double tmpDist;
+    //  System.err.println("WARNING: Could not build Ligand Coordinates! This is bad!" + e.toString());
+    //  e.printStackTrace(System.err);
+    //  return new double[3];
+    //}
+    //double tmpDist;
     double[] resVec = new double[3];
-    int minDistIndex = 0;
-    for (int iGuestAtom = 0; iGuestAtom < dGuestXYZ.length; iGuestAtom++) {
+    //int minDistIndex = 0;
+    for (int iGuestAtom = 0; iGuestAtom < this.Guest.getNoOfAtoms(); iGuestAtom++) {
+      /*
        tmpDist = Double.MAX_VALUE;
        for (int iLigandAtom = 0; iLigandAtom < dLigandXYZ.length; iLigandAtom++) {
          if (VectorUtils.distance(dGuestXYZ[iGuestAtom], dLigandXYZ[iLigandAtom]) < tmpDist) {
@@ -437,14 +438,61 @@ public class Ligand extends ContinuousProblem<Fragment> {
        tmpVec = VectorUtils.connectVec(dGuestXYZ[iGuestAtom], dLigandXYZ[minDistIndex]);
        VectorUtils.normVec(tmpVec);
        VectorUtils.scaleVec(tmpVec, (tmpDist - 2.0));
+       */
+       tmpVec = this.getMinDistVecToGuestAtom(iGuestAtom);
        resVec = VectorUtils.addVec(resVec, tmpVec);
     }
+    return resVec;
+  }
+
+  private boolean nudgeGuest() {
+    boolean bDidNudge = false;
+    double[] distVec;
+    for (int iGuestAtom = 0; iGuestAtom < this.Guest.getNoOfAtoms(); iGuestAtom++) {
+      distVec = getMinDistVecToGuestAtom(iGuestAtom);
+      if (VectorUtils.getNorm(distVec) < 2.0) {
+        VectorUtils.scaleVec(distVec, -1);
+        this.Guest.getCartesianCoordinates().moveCoordsToPoint(distVec);
+        bDidNudge = true;
+        break;
+      }
+    }
+    return bDidNudge;
+  }
+
+  private double[] getMinDistVecToGuestAtom(int iGuestAtom) {
+     final double[] dGuestAtom = this.Guest.getCartesianCoordinates().getXYZCoordinatesOfAtom(iGuestAtom);
+     double[][] dLigandXYZ;
+     try {
+      dLigandXYZ = VectorUtils.transpose( this.getLigandCartesians().getAllXYZCoord());
+    } catch (Exception e) {
+      // this should never happen and will lead to a aborted run long before getting here…
+      // just do nothing, if this occures.
+      System.err.println("WARNING: Could not build Ligand Coordinates! This is bad!" + e.toString());
+      e.printStackTrace(System.err);
+      return new double[3];
+    }
+    double dMinDist = Double.MAX_VALUE;
+    double[] resVec = new double[3];
+    int minDistIndex = 0;
+    for (int iLigAtom = 0; iLigAtom < dLigandXYZ.length; iLigAtom++) {
+      if (VectorUtils.distance(dGuestAtom, dLigandXYZ[iLigAtom]) < dMinDist) {
+         dMinDist = VectorUtils.distance(dGuestAtom, dLigandXYZ[iLigAtom]);
+         minDistIndex = iLigAtom;
+      }
+    }
+    resVec = VectorUtils.connectVec(dGuestAtom, dLigandXYZ[minDistIndex]);
+    VectorUtils.normVec(resVec);
+    VectorUtils.scaleVec(resVec, (dMinDist - 2.0)); //TODO: 2.0 should be added Radii of atoms! 
     return resVec;
   }
 
   public void moveGuestToCenter() {
     double[] dMoveVec = this.getVecToGuestPos();
     this.Guest.getCartesianCoordinates().moveCoordsToPoint(dMoveVec);
+    for (int i = 0; i < 50; i++) {
+      if (!this.nudgeGuest()) break;
+    }
   }
 
   // Use the current atomic charges to approximate the Dipole with the COM as origin

@@ -192,12 +192,9 @@ final class LocOpt implements LocalOptimization {
     if (!converged) {
       System.err.println("FIRE locopt has not found adequarte Structure! " + Fnorm + " shoulb be at " + eps + "!");
       newCartes = null;
-    } /*else if (!doSinglePoint(newCartes, iID, lig) {
-      newCartes = null;
-    }*/
+    } 
 
     return newCartes;
-    //return locopt.propagateGuest(cartesStart, id, lig);
   }
 
   @Override
